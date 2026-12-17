@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ServiceNow & ITSM — Automated Employee Onboarding & IT Asset Request Portal</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --panel: #1e293b;
+      --panel-2: #162032;
+      --border: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-2: #22c55e;
+      --warn: #f59e0b;
+      --danger: #ef4444;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { background: var(--bg); color: var(--text); line-height: 1.5; padding: 24px; }
+    .container { max-width: 1120px; margin: 0 auto; }
+    header { background: var(--panel); border: 1px solid var(--border); border-radius: 14px; padding: 22px 24px; margin-bottom: 20px; }
+    .badge { display: inline-block; background: rgba(56, 189, 248, 0.14); color: var(--accent); border: 1px solid rgba(56, 189, 248, 0.35); padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; margin-bottom: 10px; }
+    h1 { font-size: 24px; margin-bottom: 6px; }
+    .subtitle { color: var(--muted); font-size: 14px; }
+    .grid { display: grid; grid-template-columns: 1.15fr 0.85fr; gap: 20px; }
+    @media (max-width: 900px) { .grid { grid-template-columns: 1fr; } }
+    .card { background: var(--panel); border: 1px solid var(--border); border-radius: 14px; padding: 20px; margin-bottom: 20px; }
+    .card h2 { font-size: 17px; margin-bottom: 14px; display: flex; align-items: center; justify-content: space-between; }
+    .field { margin-bottom: 14px; }
+    label { display: block; font-size: 13px; font-weight: 600; color: #e2e8f0; margin-bottom: 6px; }
+    input, select, textarea { width: 100%; background: var(--panel-2); color: var(--text); border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; font-size: 14px; }
+    textarea { min-height: 76px; resize: vertical; }
+    .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    @media (max-width: 600px) { .row-2 { grid-template-columns: 1fr; } }
+    .checks { display: flex; flex-wrap: wrap; gap: 10px; }
+    .check-pill { display: inline-flex; align-items: center; gap: 6px; background: var(--panel-2); border: 1px solid var(--border); padding: 7px 11px; border-radius: 8px; font-size: 13px; cursor: pointer; }
+    .check-pill input { width: auto; margin: 0; }
+    .policy-note { font-size: 12px; color: var(--accent); margin-top: 5px; }
+    .hidden { display: none; }
+    .btn { background: var(--accent); color: #062033; border: none; border-radius: 9px; padding: 11px 16px; font-size: 14px; font-weight: 700; cursor: pointer; }
+    .btn:hover { opacity: 0.92; }
+    .btn-sm { padding: 6px 10px; font-size: 12px; border-radius: 7px; }
+    .btn-approve { background: var(--accent-2); color: #052210; border: none; font-weight: 700; cursor: pointer; }
+    .btn-reject { background: var(--danger); color: #fff; border: none; font-weight: 700; cursor: pointer; }
+    .btn-secondary { background: var(--panel-2); color: var(--text); border: 1px solid var(--border); font-weight: 600; cursor: pointer; }
+    .status-pill { display: inline-block; padding: 3px 9px; border-radius: 999px; font-size: 12px; font-weight: 700; }
+    .pending { background: rgba(245, 158, 11, 0.16); color: var(--warn); }
+    .approved { background: rgba(34, 197, 94, 0.16); color: var(--accent-2); }
+    .rejected { background: rgba(239, 68, 68, 0.16); color: #fca5a5); }
+    .task-item { background: var(--panel-2); border: 1px solid var(--border); border-radius: 10px; padding: 12px; margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+    .task-title { font-size: 14px; font-weight: 600; }
+    .task-meta { font-size: 12px; color: var(--muted); }
+    .done-text { text-decoration: line-through; color: var(--muted); }
+    .kpis { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 14px; }
+    .kpi { background: var(--panel-2); border: 1px solid var(--border); border-radius: 10px; padding: 12px; }
+    .kpi-val { font-size: 20px; font-weight: 800; color: var(--accent); }
+    .kpi-lbl { font-size: 11px; color: var(--muted); }
+    .role-bar { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--muted); margin-top: 10px; }
+    .role-bar select { width: auto; padding: 5px 10px; font-size: 12px; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="badge">ITSM & ServiceNow CSA Workflow Prototype</div>
+      <h1>Automated Employee Onboarding & IT Asset Request Portal</h1>
+      <p class="subtitle">Interactive simulation by Sundram Singh Chandel — dynamic UI policies, manager approval, parallel fulfillment tasks (IT Asset, IAM/AD, Security), ACL visibility, and SLA tracking.</p>
+      <div class="role-bar">
+        <span>Active Viewer Role (ACL Simulation):</span>
+        <select id="roleSelect" onchange="renderAll()">
+          <option value="it_admin">IT Admin / ServiceNow Admin (Full HR Notes + Asset Edit)</option>
+          <option value="hr_fulfiller">HR Fulfiller (Can View HR Notes; Read-Only Asset)</option>
+          <option value="fulfiller">Standard Fulfiller / ITIL User (HR Notes Masked)</option>
+        </select>
+      </div>
+    </header>
+
+    <div class="grid">
+      <div>
+        <div class="card">
+          <h2>1. New Hire Onboarding Catalog Form (<code>sc_cat_item</code>)</h2>
+          <form id="onboardingForm" onsubmit="submitRequest(event)">
+            <div class="row-2">
+              <div class="field">
+                <label for="hireName">New Hire Full Name *</label>
+                <input id="hireName" type="text" required placeholder="e.g., Rohan Verma" />
+              </div>
+              <div class="field">
+                <label for="department">Department *</label>
+                <select id="department" required>
+                  <option value="IT & Infrastructure">IT & Infrastructure</option>
+                  <option value="Operations">Operations</option>
+                  <option value="Finance">Finance</option>
+                  <option value="Sales & Growth">Sales & Growth</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="row-2">
+              <div class="field">
+                <label for="workMode">Work Mode *</label>
+                <select id="workMode" onchange="applyUiPolicies()" required>
+                  <option value="On-site">On-site</option>
+                  <option value="Hybrid">Hybrid</option>
+                  <option value="Remote">Remote</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="startDate">Target Start Date *</label>
+                <input id="startDate" type="date" required />
+              </div>
+            </div>
+
+            <div class="row-2">
+              <div class="field">
+                <label for="managerName">Hiring Manager *</label>
+                <input id="managerName" type="text" required placeholder="e.g., Ananya Sharma" />
+              </div>
+              <div class="field">
+                <label for="laptopType">Endpoint / Laptop Selection *</label>
+                <select id="laptopType" onchange="applyUiPolicies()" required>
+                  <option value="Standard Windows Laptop">Standard Windows Laptop</option>
+                  <option value="High-Performance Workstation">High-Performance Workstation</option>
+                  <option value="MacBook Pro / Air">MacBook Pro / Air</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="field hidden" id="vpnFieldBox">
+              <label for="vpnMfa">Remote / Hybrid VPN & MFA Provisioning *</label>
+              <select id="vpnMfa">
+                <option value="Required — Cisco/GlobalProtect VPN + Authenticator MFA">Required — VPN + Authenticator MFA</option>
+                <option value="MFA Only">MFA Only</option>
+              </select>
+              <div class="policy-note">UI Policy Active: Shown automatically because Work Mode is Hybrid or Remote.</div>
+            </div>
+
+            <div class="field hidden" id="justificationBox">
+              <label for="justification">High-Performance Workstation Justification *</label>
+              <input id="justification" type="text" placeholder="e.g., Local VM testing, data modeling, or engineering workload" />
+              <div class="policy-note">UI Policy Active: Cost-center rationale required for workstation requests.</div>
+            </div>
+
+            <div class="field">
+              <label>Access Bundle (AD, M365 & Core Tools)</label>
+              <div class="checks" id="accessChecks">
+                <label class="check-pill"><input type="checkbox" value="Active Directory Account" checked /> Active Directory</label>
+                <label class="check-pill"><input type="checkbox" value="Microsoft 365 & Teams" checked /> M365 & Teams</label>
+                <label class="check-pill"><input type="checkbox" value="Intune MDM Enrollment" checked /> Intune MDM</label>
+                <label class="check-pill"><input type="checkbox" value="ServiceNow Portal Access" /> ServiceNow</label>
+              </div>
+            </div>
+
+            <div class="field">
+              <label for="hrNotes">Confidential HR / Compensation Context (ACL Protected)</label>
+              <textarea id="hrNotes" placeholder="e.g., Grade L2, special relocation/joining note..."></textarea>
+            </div>
+
+            <button type="submit" class="btn">Submit Onboarding Request (RITM)</button>
+          </form>
+        </div>
+      </div>
+
+      <div>
+        <div class="card">
+          <h2>2. Live ITSM Queue & SLA Snapshot</h2>
+          <div class="kpis">
+            <div class="kpi"><div class="kpi-val" id="kpiTotal">0</div><div class="kpi-lbl">Total RITMs</div></div>
+            <div class="kpi"><div class="kpi-val" id="kpiTasks">0</div><div class="kpi-lbl">Open sc_tasks</div></div>
+            <div class="kpi"><div class="kpi-val" id="kpiSla">100%</div><div class="kpi-lbl">Target SLA Health</div></div>
+          </div>
+          <div id="requestsList"></div>
+        </div>
+
+        <div class="card">
+          <h2>
+            <span>3. Flow Designer Fulfillment Tasks (<code>sc_task</code>)</span>
+            <button class="btn btn-sm btn-secondary" onclick="resetDemo()">Reset Demo</button>
+          </h2>
+          <div id="tasksList"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = "servicenow_onboarding_demo_v1";
+    let state = loadState();
+
+    function defaultState() {
+      return {
+        requests: [
+          {
+            id: "RITM0010421",
+            hireName: "Priya Nair",
+            department: "IT & Infrastructure",
+            workMode: "Hybrid",
+            startDate: "2026-12-22",
+            managerName: "Vikram Malhotra",
+            laptopType: "Standard Windows Laptop",
+            vpnMfa: "Required — VPN + Authenticator MFA",
+            justification: "",
+            access: ["Active Directory Account", "Microsoft 365 & Teams", "Intune MDM Enrollment"],
+            hrNotes: "Joining under IT Support L2 track; verify background check before Day 1.",
+            status: "Approved"
+          }
+        ],
+        tasks: [
+          { id: "TASK0020901", ritmId: "RITM0010421", team: "IT Asset Team", title: "Image Standard Windows Laptop & enroll in Intune", done: true },
+          { id: "TASK0020902", ritmId: "RITM0010421", team: "IAM / Service Desk", title: "Provision Active Directory user, M365 license & Hybrid VPN/MFA", done: false }
+        ]
+      };
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) return JSON.parse(raw);
+      } catch (e) {}
+      return defaultState();
+    }
+
+    function saveState() {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+    }
+
+    function applyUiPolicies() {
+      const mode = document.getElementById("workMode").value;
+      const laptop = document.getElementById("laptopType").value;
+      const vpnBox = document.getElementById("vpnFieldBox");
+      const justBox = document.getElementById("justificationBox");
+      const justInput = document.getElementById("justification");
+
+      if (mode === "Hybrid" || mode === "Remote") {
+        vpnBox.classList.remove("hidden");
+      } else {
+        vpnBox.classList.add("hidden");
+      }
+
+      if (laptop === "High-Performance Workstation") {
+        justBox.classList.remove("hidden");
+        justInput.required = true;
+      } else {
+        justBox.classList.add("hidden");
+        justInput.required = false;
+        justInput.value = "";
+      }
+    }
+
+    function submitRequest(e) {
+      e.preventDefault();
+      const num = 10422 + state.requests.length;
+      const ritmId = "RITM00" + num;
+      const access = Array.from(document.querySelectorAll("#accessChecks input:checked")).map(el => el.value);
+      const workMode = document.getElementById("workMode").value;
+
+      const req = {
+        id: ritmId,
+        hireName: document.getElementById("hireName").value.trim(),
+        department: document.getElementById("department").value,
+        workMode,
+        startDate: document.getElementById("startDate").value,
+        managerName: document.getElementById("managerName").value.trim(),
+        laptopType: document.getElementById("laptopType").value,
+        vpnMfa: (workMode === "Hybrid" || workMode === "Remote") ? document.getElementById("vpnMfa").value : "Not Required (On-site)",
+        justification: document.getElementById("justification").value.trim(),
+        access,
+        hrNotes: document.getElementById("hrNotes").value.trim() || "No confidential HR notes entered.",
+        status: "Pending Approval"
+      };
+
+      state.requests.unshift(req);
+      saveState();
+      document.getElementById("onboardingForm").reset();
+      applyUiPolicies();
+      renderAll();
+    }
+
+    function decideApproval(ritmId, decision) {
+      const req = state.requests.find(r => r.id === ritmId);
+      if (!req) return;
+      req.status = decision;
+
+      if (decision === "Approved") {
+        const baseNum = 20903 + state.tasks.length;
+        state.tasks.unshift(
+          {
+            id: "TASK00" + baseNum,
+            ritmId: req.id,
+            team: "IT Asset Team",
+            title: `Provision ${req.laptopType} & Intune MDM for ${req.hireName}`,
+            done: false
+          },
+          {
+            id: "TASK00" + (baseNum + 1),
+            ritmId: req.id,
+            team: "IAM / Service Desk",
+            title: `Create AD/M365 access (${req.access.join(", ") || "Base"}) for ${req.hireName}`,
+            done: false
+          }
+        );
+        if (req.workMode === "Remote" || req.workMode === "Hybrid") {
+          state.tasks.unshift({
+            id: "TASK00" + (baseNum + 2),
+            ritmId: req.id,
+            team: "Security / Admin",
+            title: `Configure ${req.vpnMfa} for ${req.hireName}`,
+            done: false
+          });
+        }
+      }
+      saveState();
+      renderAll();
+    }
+
+    function toggleTask(taskId) {
+      const t = state.tasks.find(item => item.id === taskId);
+      if (!t) return;
+      t.done = !t.done;
+      saveState();
+      renderAll();
+    }
+
+    function resetDemo() {
+      state = defaultState();
+      saveState();
+      renderAll();
+    }
+
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, s => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[s]));
+    }
+
+    function renderAll() {
+      const role = document.getElementById("roleSelect").value;
+      const canSeeHr = role === "it_admin" || role === "hr_fulfiller";
+
+      const reqContainer = document.getElementById("requestsList");
+      reqContainer.innerHTML = state.requests.map(r => {
+        const pillClass = r.status === "Approved" ? "approved" : (r.status === "Rejected" ? "rejected" : "pending");
+        const hrDisplay = canSeeHr
+          ? escapeHtml(r.hrNotes)
+          : `<span style="color:var(--muted);font-style:italic;">[Restricted by Field ACL — requires hr_fulfiller or it_admin role]</span>`;
+        const actions = r.status === "Pending Approval"
+          ? `<div style="margin-top:8px;display:flex;gap:8px;">
+               <button class="btn btn-sm btn-approve" onclick="decideApproval('${r.id}', 'Approved')">Approve (${escapeHtml(r.managerName)})</button>
+               <button class="btn btn-sm btn-reject" onclick="decideApproval('${r.id}', 'Rejected')">Reject</button>
+             </div>`
+          : "";
+
+        return `
+          <div class="task-item" style="display:block;">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
+              <strong>${escapeHtml(r.id)} — ${escapeHtml(r.hireName)}</strong>
+              <span class="status-pill ${pillClass}">${escapeHtml(r.status)}</span>
+            </div>
+            <div class="task-meta">${escapeHtml(r.department)} • ${escapeHtml(r.workMode)} • Start: ${escapeHtml(r.startDate)} • ${escapeHtml(r.laptopType)}</div>
+            <div class="task-meta" style="margin-top:4px;"><strong>HR Note (ACL):</strong> ${hrDisplay}</div>
+            ${actions}
+          </div>
+        `;
+      }).join("");
+
+      const taskContainer = document.getElementById("tasksList");
+      taskContainer.innerHTML = state.tasks.map(t => `
+        <div class="task-item">
+          <div>
+            <div class="task-title ${t.done ? "done-text" : ""}">${escapeHtml(t.id)} (${escapeHtml(t.ritmId)}) — ${escapeHtml(t.title)}</div>
+            <div class="task-meta">Assignment Group: ${escapeHtml(t.team)} • Status: ${t.done ? "Closed Complete" : "Work in Progress"}</div>
+          </div>
+          <button class="btn btn-sm ${t.done ? "btn-secondary" : "btn-approve"}" onclick="toggleTask('${t.id}')">
+            ${t.done ? "Reopen" : "Complete"}
+          </button>
+        </div>
+      `).join("");
+
+      const openTasks = state.tasks.filter(t => !t.done).length;
+      const totalTasks = state.tasks.length;
+      const slaPct = totalTasks === 0 ? 100 : Math.round(((totalTasks - openTasks) / totalTasks) * 100);
+
+      document.getElementById("kpiTotal").textContent = state.requests.length;
+      document.getElementById("kpiTasks").textContent = openTasks;
+      document.getElementById("kpiSla").textContent = `${slaPct}%`;
+    }
+
+    applyUiPolicies();
+    renderAll();
+  </script>
+</body>
+</html>
